@@ -74,15 +74,18 @@ export const openLabel = (b: string) => (b === "Chrome" ? "Chrome으로 열기" 
 
 const ASK_KEY = "tt-browser-ask";
 
-/** 첫 방문 때 한 번만 묻기 위한 상태. ?inapp=1 이면 데스크톱에서도 미리 보기 */
+/** 첫 방문 때 한 번만 묻기 위한 상태 — 안드로이드에서만 저절로 띄움.
+ *  아이폰은 앱 안 브라우저에서도 대부분 잘 되므로 묻지 않음 (미리 저장 칸의 안내 버튼으로는 열 수 있음).
+ *  ?inapp=1 이면 데스크톱에서도 미리 보기 */
 export function useBrowserAsk() {
   const [env, setEnv] = useState<BrowserEnv | null>(null);
   const [ask, setAsk] = useState(false);
   useEffect(() => {
     const force = new URLSearchParams(location.search).has("inapp");
-    const found = detectBrowser() ?? (force ? { os: "ios" as const, app: "카카오톡", canOffline: false, canSpeak: false } : null);
+    const found = detectBrowser() ?? (force ? { os: "android" as const, app: "카카오톡", canOffline: false, canSpeak: false } : null);
     if (!found) return;
     setEnv(found);
+    if (found.os !== "android" && !force) return;
     let asked = false;
     try {
       asked = !!sessionStorage.getItem(ASK_KEY);
