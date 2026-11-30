@@ -3,8 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { chapters, exhibition, sublime, workRange, works as baseWorks, type Chapter, type Viewpoint, type Work } from "./data";
 import FloorMapSheet from "./FloorMap";
-import { COMPARE } from "./notes";
-import OfflineSave from "./OfflineSave";
 import OpenInBrowser, { useBrowserAsk } from "./OpenInBrowser";
 import Tour from "./Tour";
 import WorkSheet from "./WorkSheet";
@@ -83,9 +81,6 @@ export default function Catalogue({ images }: { images: Record<string, string> }
     const row = chip?.parentElement;
     if (chip && row) row.scrollTo({ left: chip.offsetLeft - row.offsetLeft - 16, behavior: "smooth" });
   }, [activeCh]);
-  // 미리 저장할 파일: 작품 이미지 + 비교 도판 + 안내도
-  const saveUrls = useMemo(() => [...new Set([...Object.values(images), ...Object.values(COMPARE).map((c) => c.src), "/img/floor.jpg"])], [images]);
-
   // 안내도를 여는 순간, 목록에서 지금 보고 있는 장을 계산해 강조
   const openMap = () => {
     let cur: string | null = null;
@@ -206,8 +201,6 @@ export default function Catalogue({ images }: { images: Record<string, string> }
       <section className="about" aria-label="전시 소개">
         <ViewpointBox v={sublime} lead="이 전시를 읽는 열쇠" />
       </section>
-
-      <OfflineSave urls={saveUrls} size="약 14MB" env={browser.env} onBrowser={browser.open} />
 
       {/* 도구 막대는 작품 목록이 끝나면 함께 올라감 (관람 안내·바닥글에서는 붙지 않음) */}
       <div className="catalog">
@@ -414,7 +407,6 @@ export default function Catalogue({ images }: { images: Record<string, string> }
           onNext={openIndex >= 0 && openIndex < visible.length - 1 ? () => setOpenNo(visible[openIndex + 1].no) : undefined}
           prevNo={openIndex > 0 ? visible[openIndex - 1].no : undefined}
           nextNo={openIndex >= 0 && openIndex < visible.length - 1 ? visible[openIndex + 1].no : undefined}
-          saveUrls={saveUrls}
           browserEnv={browser.env}
           onBrowser={browser.open}
         />

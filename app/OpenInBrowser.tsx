@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/** 앱 안의 브라우저(카카오톡·인스타그램·네이버 등)처럼 작품 이미지 미리 저장이나 음성 도슨트가 안 되는 브라우저로 열었을 때
+/** 앱 안의 브라우저(카카오톡·인스타그램·네이버 등)처럼 음성 도슨트가 안 되는 브라우저로 열었을 때
  *  기본 브라우저(아이폰 Safari · 안드로이드 Chrome)로 옮길지, 그대로 볼지 고르는 가운데 창.
  *  권하는 길은 큰 버튼 하나, 그대로 보기는 글자 버튼. (modernart의 OpenInBrowser를 터너전 화면에 맞게 옮김) */
 
@@ -10,7 +10,6 @@ export type BrowserEnv = {
   os: "ios" | "android";
   /** 앱 안 브라우저 이름 (알 수 없는 앱이면 "app") */
   app: string | null;
-  canOffline: boolean;
   canSpeak: boolean;
 };
 
@@ -28,7 +27,7 @@ const APPS: [RegExp, string][] = [
   [/Threads/i, "스레드"],
 ];
 
-/** 휴대폰에서 작품 이미지 미리 저장이나 음성 도슨트가 안 되는 브라우저면 그 정보를, 아니면 null */
+/** 휴대폰에서 음성 도슨트가 안 되는 브라우저면 그 정보를, 아니면 null */
 export function detectBrowser(): BrowserEnv | null {
   const ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -37,14 +36,13 @@ export function detectBrowser(): BrowserEnv | null {
   // 홈 화면에 추가해 연 경우는 그대로 둠
   const standalone = (navigator as { standalone?: boolean }).standalone || matchMedia("(display-mode: standalone)").matches;
   if (standalone) return null;
-  const canOffline = "serviceWorker" in navigator && "caches" in window;
   const canSpeak = "speechSynthesis" in window;
-  // 다 되는 브라우저면 앱 안이어도 묻지 않음
-  if (canOffline && canSpeak) return null;
+  // 음성이 되는 브라우저면 앱 안이어도 묻지 않음
+  if (canSpeak) return null;
   let app = APPS.find(([re]) => re.test(ua))?.[1] ?? null;
   // 이름을 모르는 앱 안 브라우저: 안드로이드 WebView는 "; wv)", 아이폰은 Safari 표시가 없음
   if (!app && ((android && /; wv\)/.test(ua)) || (ios && !/Safari\//.test(ua)))) app = "app";
-  return { os: ios ? "ios" : "android", app, canOffline, canSpeak };
+  return { os: ios ? "ios" : "android", app, canSpeak };
 }
 
 /** 기본 브라우저로 열기 시도. 앱이 막으면 아무 일도 일어나지 않음 → 호출한 쪽에서 안내를 띄움 */
@@ -75,14 +73,14 @@ export const openLabel = (b: string) => (b === "Chrome" ? "Chrome으로 열기" 
 const ASK_KEY = "tt-browser-ask";
 
 /** 첫 방문 때 한 번만 묻기 위한 상태 — 안드로이드에서만 저절로 띄움.
- *  아이폰은 앱 안 브라우저에서도 대부분 잘 되므로 묻지 않음 (미리 저장 칸의 안내 버튼으로는 열 수 있음).
+ *  아이폰은 앱 안 브라우저에서도 대부분 잘 되므로 묻지 않음 (음성 버튼의 안내로는 열 수 있음).
  *  ?inapp=1 이면 데스크톱에서도 미리 보기 */
 export function useBrowserAsk() {
   const [env, setEnv] = useState<BrowserEnv | null>(null);
   const [ask, setAsk] = useState(false);
   useEffect(() => {
     const force = new URLSearchParams(location.search).has("inapp");
-    const found = detectBrowser() ?? (force ? { os: "android" as const, app: "카카오톡", canOffline: false, canSpeak: false } : null);
+    const found = detectBrowser() ?? (force ? { os: "android" as const, app: "카카오톡", canSpeak: false } : null);
     if (!found) return;
     setEnv(found);
     if (found.os !== "android" && !force) return;
@@ -150,7 +148,6 @@ export default function OpenInBrowser({ env, onClose }: { env: BrowserEnv; onClo
   const hereLabel = appName ?? (env.app ? "앱 안" : "지금 브라우저");
   const rows: [string, string, boolean][] = [
     ["음성 도슨트", "해설을 소리로 듣기", env.canSpeak],
-    ["작품 이미지 미리 저장", "신호가 약한 전시실에서도 끊김 없이", env.canOffline],
   ];
   const steps =
     env.os === "ios"

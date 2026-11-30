@@ -585,8 +585,6 @@ main { max-width: var(--maxw); margin: 0 auto; padding: 0 var(--gutter); }
 .bs-switch input:checked + i { background: var(--gold-deep); }
 .bs-switch input:checked + i::after { transform: translateX(20px); }
 .bs-switch input:focus-visible + i { outline: 2px solid var(--gold-deep); outline-offset: 2px; }
-.offline.in-sheet { padding: 14px 0 4px; }
-.offline.in-sheet .off-label b { font-family: var(--font-sans); font-size: 15px; font-weight: 700; }
 
 /* 글자 크기 (설정 → 화면 → 글자 크기). html[data-font] */
 html[data-font="l"] .docent p { font-size: 17px; }
@@ -667,43 +665,6 @@ html[data-font="xl"] .sheet-facts > div { font-size: 17px; }
   .sheet-no { font-size: 54px; }
 }
 
-/* ───────── 작품 이미지 미리 저장 (app/OfflineSave.tsx, public/sw.js) ─────────
-   저장하기: 흰 바탕·잉크 테두리 / 저장 중: 안개색이 왼쪽부터 차오름 / 저장됨: 안개색 카드 + 보관 기한 */
-.offline { max-width: var(--maxw); margin: 0 auto; padding: 4px var(--gutter) 24px; display: grid; gap: 12px; }
-.off-label b { display: block; font-family: var(--font-serif); font-size: 16px; font-weight: 600; }
-.off-label span { display: block; margin-top: 2px; font-size: 13px; line-height: 1.55; color: var(--ink-3); }
-.off-go {
-  position: relative; overflow: hidden; isolation: isolate;
-  display: flex; align-items: center; gap: 12px; width: 100%; height: 54px; padding: 0 18px 0 10px;
-  border-radius: 2px; box-shadow: inset 0 0 0 1.5px var(--ink); background: var(--white); color: var(--ink);
-  font: inherit; text-align: left; cursor: pointer; transition: transform .15s;
-}
-.off-go:active:not(:disabled) { transform: scale(.98); }
-.off-go:disabled { cursor: default; }
-.off-go b { flex: 1; font-size: 15px; font-weight: 700; }
-.off-go small { font-family: var(--font-grotesk); font-size: 13px; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.off-go[data-busy] small { color: var(--ink); }
-.off-fill { position: absolute; inset: 0 auto 0 0; z-index: -1; background: var(--haze); transition: width .25s ease; }
-.off-ic { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: var(--on-ink); }
-.off-ic svg { display: block; }
-.off-spin { animation: offSpin .9s linear infinite; }
-@keyframes offSpin { to { transform: rotate(360deg); } }
-.off-done { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 10px 16px 10px 10px; border-radius: 2px; background: var(--haze); animation: fade .25s ease; }
-.off-done .off-ic { background: var(--ok); color: #fff; }
-.off-txt { display: grid; gap: 1px; }
-.off-txt b { font-size: 15px; font-weight: 700; }
-.off-txt small { font-size: 12.5px; color: var(--ink-2); }
-.off-note { margin: 0; font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
-.off-alt { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 2px; background: var(--vellum); }
-.off-alt p { margin: 0; display: flex; gap: 8px; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
-.off-alt p svg { flex: none; margin-top: 1px; color: var(--ink-3); }
-.off-alt-btn {
-  display: flex; align-items: center; justify-content: center; gap: 6px; height: 44px;
-  border-radius: 2px; box-shadow: inset 0 0 0 1.5px var(--ink); background: var(--white); color: var(--ink);
-  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
-}
-.off-alt-btn:active { transform: scale(.98); }
-
 /* ───────── 기본 브라우저로 열기 (기능이 모자란 브라우저에서 처음 열 때, app/OpenInBrowser.tsx) ─────────
    굵은 제목 · 잉크 괘선 표 · 권하는 길은 잉크 버튼 하나, 그대로 보기는 글자 버튼 */
 .ob-wrap { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); }
@@ -767,7 +728,7 @@ html[data-font="xl"] .sheet-facts > div { font-size: 17px; }
 .ob-copy { width: 100%; min-height: 40px; padding: 8px 12px; border-radius: 2px; box-shadow: inset 0 0 0 1.5px var(--line); background: var(--white); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 700; line-height: 1.35; }
 .ob-copy[data-done] { box-shadow: inset 0 0 0 1.5px var(--ok); }
 
-@media (prefers-reduced-motion: reduce) { .ob, .ob-backdrop, .ob-help, .ob-dash, .off-spin, .off-done { animation: none; } .off-fill { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ob, .ob-backdrop, .ob-help, .ob-dash { animation: none; } }
 
 /* ───────── 첫 방문 3단계 사용법 안내 (app/Tour.tsx) ───────── */
 .tour { position: fixed; inset: 0; z-index: 70; cursor: pointer; }

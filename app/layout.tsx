@@ -68,10 +68,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
         {children}
-        {/* 오프라인 저장용 서비스 워커 (public/sw.js). 개발 중(localhost)에는 ?sw=1 일 때만 */}
+        {/* 예전에 설치된 오프라인 저장용 서비스 워커와 그 캐시를 지움 (이미지 미리 저장 기능은 없앰) */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `if('serviceWorker' in navigator&&(!/^(localhost|127\\.0\\.0\\.1)$/.test(location.hostname)||/[?&]sw=1/.test(location.search))){var r=function(){navigator.serviceWorker.register('/sw.js').catch(function(){});};if(document.readyState==='complete')r();else window.addEventListener('load',r);}`,
+            __html: `if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})}).catch(function(){});}if('caches' in window){caches.keys().then(function(ks){ks.forEach(function(k){if(k.indexOf('tt-')===0)caches.delete(k)})}).catch(function(){});}`,
           }}
         />
       </body>

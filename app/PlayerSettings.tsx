@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import OfflineSave from "./OfflineSave";
-import type { BrowserEnv } from "./OpenInBrowser";
 
-/** 듣기·화면 설정 (modernart의 설정 시트를 터너전에 맞게): 읽기 속도 · 이어 듣기 · 화면 모드 · 글자 크기 · 작품 이미지 미리 저장 */
+/** 듣기·화면 설정 (modernart의 설정 시트를 터너전에 맞게): 읽기 속도 · 이어 듣기 · 화면 모드 · 글자 크기 */
 
 export const RATES = [0.8, 1, 1.2, 1.4];
 export type FontSize = "m" | "l" | "xl";
@@ -68,13 +66,10 @@ type Props = {
   onTheme: (v: Theme) => void;
   font: FontSize;
   onFont: (v: FontSize) => void;
-  saveUrls: string[];
-  browserEnv: BrowserEnv | null;
-  onBrowser: () => void;
   onClose: () => void;
 };
 
-export default function PlayerSettings({ rate, onRate, auto, onAuto, theme, onTheme, font, onFont, saveUrls, browserEnv, onBrowser, onClose }: Props) {
+export default function PlayerSettings({ rate, onRate, auto, onAuto, theme, onTheme, font, onFont, onClose }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     closeRef.current?.focus({ preventScroll: true });
@@ -157,8 +152,6 @@ export default function PlayerSettings({ rate, onRate, auto, onAuto, theme, onTh
             </div>
           </div>
 
-          <p className="bs-sec">오프라인</p>
-          <OfflineSave urls={saveUrls} size="약 14MB" env={browserEnv} onBrowser={onBrowser} inSheet />
         </div>
       </div>
     </div>

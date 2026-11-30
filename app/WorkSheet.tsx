@@ -16,8 +16,6 @@ type Props = {
   /** 이전·다음 작품 번호 (아래 막대에 표시) */
   prevNo?: string;
   nextNo?: string;
-  /** 설정의 ‘작품 이미지 미리 저장’ 대상 */
-  saveUrls: string[];
   /** 음성이 안 되는 앱 안 브라우저면 ‘Safari/Chrome으로 열기’ 안내 */
   browserEnv?: BrowserEnv | null;
   onBrowser?: () => void;
@@ -25,7 +23,7 @@ type Props = {
 
 const tateUrl = (acc?: string) => (acc ? `https://www.tate.org.uk/art/artworks/${acc.split("–")[0]}` : undefined);
 
-export default function WorkSheet({ work: w, onClose, onPrev, onNext, prevNo, nextNo, saveUrls, browserEnv, onBrowser }: Props) {
+export default function WorkSheet({ work: w, onClose, onPrev, onNext, prevNo, nextNo, browserEnv, onBrowser }: Props) {
   const ch = chapterById(w.chapter);
   const panelRef = useRef<HTMLDivElement>(null);
   const touchX = useRef<number | null>(null);
@@ -154,7 +152,7 @@ export default function WorkSheet({ work: w, onClose, onPrev, onNext, prevNo, ne
               <button
                 className="sheet-gear"
                 onClick={() => setSettingsOpen(true)}
-                aria-label="설정: 읽기 속도·이어 듣기·글자 크기·이미지 저장"
+                aria-label="설정: 읽기 속도·이어 듣기·화면 모드·글자 크기"
                 aria-haspopup="dialog"
               >
                 <GearIcon />
@@ -300,12 +298,6 @@ export default function WorkSheet({ work: w, onClose, onPrev, onNext, prevNo, ne
           onFont={(v) => {
             setFont(v);
             prefs.setFont(v);
-          }}
-          saveUrls={saveUrls}
-          browserEnv={browserEnv ?? null}
-          onBrowser={() => {
-            setSettingsOpen(false);
-            onBrowser?.();
           }}
           onClose={() => setSettingsOpen(false)}
         />
