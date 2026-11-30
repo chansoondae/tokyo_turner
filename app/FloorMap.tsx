@@ -71,18 +71,20 @@ export default function FloorMapSheet({ current, onJump, onClose }: Props) {
     <div className="sheet-wrap" role="dialog" aria-modal="true" aria-label="전시장 안내도">
       <div className="sheet-backdrop" onClick={onClose} />
       <div className="sheet map-sheet">
-        <div className="sheet-grip" aria-hidden />
         <div className="sheet-head">
-          <h2 className="map-title">
-            전시장 안내도 <em>Map</em>
-          </h2>
-          <button className="sheet-close" onClick={onClose} aria-label="닫기">
-            ✕
-          </button>
+          <div className="sheet-grip" aria-hidden />
+          <div className="sheet-head-row">
+            <h2 className="map-title">
+              전시장 안내도 <em>Map</em>
+            </h2>
+            <button className="sheet-close" onClick={onClose} aria-label="닫기">
+              ✕
+            </button>
+          </div>
         </div>
         <p className="map-lead">
-          아래쪽 <b>입구</b>로 들어가 프렐류드 ‘어두운 방’ → 오른쪽 1·2장 → 가운데 3·4장 → 왼쪽 5장 → 위쪽 6장·색채 실험 → <b>7장</b>을 지나 출구로
-          나옵니다. 방을 누르면 해당 작품 목록으로 이동해요.
+          아래쪽 <b>입구</b>로 들어가 프렐류드 ‘어두운 방’ → 오른쪽 1·2장 → 가운데 3·4장 → 왼쪽 5장 → 위쪽 6장·색채 실험 → <b>7장</b>을 지나 출구로 나옵니다.
+          방을 누르면 해당 작품 목록으로 이동해요.
         </p>
 
         <div className="plan">

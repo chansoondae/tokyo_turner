@@ -57,7 +57,15 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko" className={`${sans.variable} ${serif.variable} ${display.variable} ${grotesk.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* 오프라인 저장용 서비스 워커 (public/sw.js). 개발 중(localhost)에는 ?sw=1 일 때만 */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `if('serviceWorker' in navigator&&(!/^(localhost|127\\.0\\.0\\.1)$/.test(location.hostname)||/[?&]sw=1/.test(location.search))){var r=function(){navigator.serviceWorker.register('/sw.js').catch(function(){});};if(document.readyState==='complete')r();else window.addEventListener('load',r);}`,
+          }}
+        />
+      </body>
     </html>
   );
 }
