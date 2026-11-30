@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { chapterById, type Work } from "./data";
 import { COMPARE } from "./notes";
 import { browserName, type BrowserEnv } from "./OpenInBrowser";
+import PlayerSettings, { prefs, RATES, type FontSize, type Theme } from "./PlayerSettings";
 
 const pad = (no: string) => (/^\d+$/.test(no) ? no.padStart(2, "0") : no);
 
@@ -12,6 +13,11 @@ type Props = {
   onClose: () => void;
   onPrev?: () => void;
   onNext?: () => void;
+  /** 이전·다음 작품 번호 (아래 막대에 표시) */
+  prevNo?: string;
+  nextNo?: string;
+  /** 설정의 ‘작품 이미지 미리 저장’ 대상 */
+  saveUrls: string[];
   /** 음성이 안 되는 앱 안 브라우저면 ‘Safari/Chrome으로 열기’ 안내 */
   browserEnv?: BrowserEnv | null;
   onBrowser?: () => void;
@@ -19,19 +25,66 @@ type Props = {
 
 const tateUrl = (acc?: string) => (acc ? `https://www.tate.org.uk/art/artworks/${acc.split("–")[0]}` : undefined);
 
-export default function WorkSheet({ work: w, onClose, onPrev, onNext, browserEnv, onBrowser }: Props) {
+export default function WorkSheet({ work: w, onClose, onPrev, onNext, prevNo, nextNo, saveUrls, browserEnv, onBrowser }: Props) {
   const ch = chapterById(w.chapter);
   const panelRef = useRef<HTMLDivElement>(null);
   const touchX = useRef<number | null>(null);
   const cmp = COMPARE[w.no];
   const tate = tateUrl(w.acc);
-  const docent = useDocent(w);
   const hasDocent = w.docent.script.length > 0;
+
+  /* 설정: 읽기 속도 · 이어 듣기 · 화면 모드 · 글자 크기 */
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsRef = useRef(false);
+  settingsRef.current = settingsOpen;
+  const [auto, setAuto] = useState(false);
+  const [font, setFont] = useState<FontSize>("m");
+  const [theme, setTheme] = useState<Theme>("system");
+  useEffect(() => {
+    setAuto(prefs.auto());
+    setFont(prefs.font());
+    setTheme(prefs.theme());
+  }, []);
+
+  /* 이어 듣기: 해설이 끝나면 다음 작품으로 넘어가 자동 재생 */
+  const pendingPlay = useRef(false);
+  const autoRef = useRef(auto);
+  autoRef.current = auto;
+  const onNextRef = useRef(onNext);
+  onNextRef.current = onNext;
+  const docent = useDocent(w, () => {
+    if (!autoRef.current || !onNextRef.current) return;
+    pendingPlay.current = true;
+    onNextRef.current();
+  });
+  useEffect(() => {
+    if (!pendingPlay.current) return;
+    if (!hasDocent) {
+      // 해설이 없는 작품(참고 자료 등)은 건너뜀
+      if (onNextRef.current) onNextRef.current();
+      else pendingPlay.current = false;
+      return;
+    }
+    pendingPlay.current = false;
+    const id = setTimeout(() => docent.play(), 400);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [w.no]);
+
+  // 읽고 있는 문단을 화면 가운데로
+  useEffect(() => {
+    if (!docent.active) return;
+    panelRef.current?.querySelector(".speaking")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [docent.active]);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
+      if (settingsRef.current) {
+        if (e.key === "Escape") setSettingsOpen(false);
+        return;
+      }
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowLeft") onPrev?.();
       if (e.key === "ArrowRight") onNext?.();
@@ -47,6 +100,23 @@ export default function WorkSheet({ work: w, onClose, onPrev, onNext, browserEnv
     panelRef.current?.scrollTo({ top: 0 });
     panelRef.current?.focus();
   }, [w.no]);
+
+  // 큰 제목이 맨 위 막대 밑으로 지나가면 막대에 제목을 띄움 (그 전에는 장 이름)
+  const headRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [titleInHead, setTitleInHead] = useState(false);
+  useEffect(() => {
+    const root = panelRef.current;
+    const title = titleRef.current;
+    if (!root || !title || !("IntersectionObserver" in window)) return;
+    const headH = headRef.current?.offsetHeight ?? 64;
+    const io = new IntersectionObserver(([e]) => setTitleInHead(!e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0) + headH), {
+      root,
+      rootMargin: `-${headH}px 0px 0px 0px`,
+    });
+    io.observe(title);
+    return () => io.disconnect();
+  }, []);
 
   return (
     <div className="sheet-wrap" role="dialog" aria-modal="true" aria-label={`${w.no}번 ${w.titleKo}`}>
@@ -64,25 +134,35 @@ export default function WorkSheet({ work: w, onClose, onPrev, onNext, browserEnv
           if (dx < -70) onNext?.();
         }}
       >
-        {/* 맨 위: 장 · 번호 · 제목 + 닫기 — 스크롤해도 그대로 */}
-        <div className="sheet-head">
+        {/* 맨 위: 장 이름(스크롤하면 번호·제목으로 바뀜) + 닫기 — 스크롤해도 그대로 */}
+        <div className="sheet-head" ref={headRef} data-title={titleInHead || undefined}>
           <div className="sheet-grip" aria-hidden />
           <div className="sheet-head-row">
             <div className="sheet-head-text">
-              <span className="sheet-crumb">
+              <span className="sheet-crumb" aria-hidden={titleInHead}>
                 <b className="crumb-mark">{ch.mark}</b>
                 {ch.labelKo === ch.ko ? ch.ko : `${ch.labelKo} · ${ch.ko}`}
               </span>
-              <b className="sheet-head-title">
+              <b className="sheet-head-title" aria-hidden={!titleInHead}>
                 <span>
                   {w.ref ? "Ref." : "No."} {pad(w.no)}
                 </span>
                 {w.titleKo}
               </b>
             </div>
-            <button className="sheet-close" onClick={onClose} aria-label="닫기">
-              ✕
-            </button>
+            <div className="sheet-head-btns">
+              <button
+                className="sheet-gear"
+                onClick={() => setSettingsOpen(true)}
+                aria-label="설정: 읽기 속도·이어 듣기·글자 크기·이미지 저장"
+                aria-haspopup="dialog"
+              >
+                <GearIcon />
+              </button>
+              <button className="sheet-close" onClick={onClose} aria-label="닫기">
+                ✕
+              </button>
+            </div>
           </div>
         </div>
 
@@ -94,7 +174,9 @@ export default function WorkSheet({ work: w, onClose, onPrev, onNext, browserEnv
           {w.highlight && <span className="sheet-hl">★ 주요작</span>}
           {w.ref && <span className="sheet-ref">참고 자료</span>}
         </div>
-        <h2 className="sheet-title">{w.titleKo}</h2>
+        <h2 className="sheet-title" ref={titleRef}>
+          {w.titleKo}
+        </h2>
         <p className="sheet-title-en">{w.title}</p>
         <p className="sheet-title-ja" lang="ja">
           {w.titleJa}
@@ -161,38 +243,73 @@ export default function WorkSheet({ work: w, onClose, onPrev, onNext, browserEnv
           </a>
         )}
 
-        {/* 맨 아래: 이전 · 도슨트 듣기 · 배속 · 다음 — 스크롤해도 그대로 */}
-        <div className="sheet-actions">
-          <button className="nav-btn" onClick={onPrev} disabled={!onPrev} aria-label="이전 작품">
-            ‹<span> 이전</span>
+        {/* 맨 아래 재생 막대 (modernart 방식): ⏮ 이전 · 큰 ▶ · 다음 ⏭ — 스크롤해도 그대로 */}
+        <nav className="dock" aria-label="도슨트 재생">
+          <button className="dock-side" onClick={onPrev} disabled={!onPrev} aria-label={prevNo ? `이전 작품 ${pad(prevNo)}` : "이전 작품"}>
+            <span className="ds-btn">
+              <SkipIcon dir="prev" />
+            </span>
+            <span className="ds-lbl">이전 {prevNo && <em>{pad(prevNo)}</em>}</span>
           </button>
-          {hasDocent && docent.canSpeak ? (
-            <>
-              <button
-                className={`play-btn ${docent.speaking ? "on" : ""}`}
-                onClick={docent.toggle}
-                aria-pressed={docent.speaking}
-                aria-label={docent.speaking ? "도슨트 정지" : "도슨트 듣기"}
-              >
-                {docent.speaking ? <StopIcon /> : <PlayIcon />}
-                <span>{docent.speaking ? "정지" : "도슨트 듣기"}</span>
-              </button>
-              <button className="rate-btn" onClick={docent.cycleRate} aria-label={`읽기 속도 ${docent.rate}배, 눌러서 바꾸기`}>
-                {docent.rate}×
-              </button>
-            </>
-          ) : hasDocent && browserEnv && !browserEnv.canSpeak ? (
-            <button className="play-btn alt" onClick={onBrowser}>
-              <span>음성은 {browserName(browserEnv)}에서</span>
+          {hasDocent && !docent.canSpeak && browserEnv && !browserEnv.canSpeak ? (
+            <button className="dock-play" onClick={onBrowser} aria-label={`음성은 ${browserName(browserEnv)}에서 들을 수 있어요`}>
+              <span className="disc off">
+                <PlayIcon />
+              </span>
+              <span className="lbl">{browserName(browserEnv)}에서 듣기</span>
             </button>
           ) : (
-            <span className="play-gap" />
+            <button
+              className={`dock-play ${docent.speaking ? "on" : ""}`}
+              onClick={docent.toggle}
+              disabled={!hasDocent || !docent.canSpeak}
+              aria-pressed={docent.speaking}
+              aria-label={docent.speaking ? "도슨트 일시 정지" : "도슨트 듣기"}
+            >
+              <span className="disc">{docent.speaking ? <PauseIcon /> : <PlayIcon />}</span>
+              <span className="lbl">
+                {!hasDocent ? "해설 없음" : docent.speaking ? "일시 정지" : "도슨트 듣기"}
+                {docent.rate !== 1 && hasDocent && <em>{docent.rate}×</em>}
+              </span>
+            </button>
           )}
-          <button className="nav-btn" onClick={onNext} disabled={!onNext} aria-label="다음 작품">
-            <span>다음 </span>›
+          <button className="dock-side" onClick={onNext} disabled={!onNext} aria-label={nextNo ? `다음 작품 ${pad(nextNo)}` : "다음 작품"}>
+            <span className="ds-btn">
+              <SkipIcon dir="next" />
+            </span>
+            <span className="ds-lbl">다음 {nextNo && <em>{pad(nextNo)}</em>}</span>
           </button>
-        </div>
+        </nav>
       </div>
+
+      {settingsOpen && (
+        <PlayerSettings
+          rate={docent.rate}
+          onRate={docent.changeRate}
+          auto={auto}
+          onAuto={(v) => {
+            setAuto(v);
+            prefs.setAuto(v);
+          }}
+          theme={theme}
+          onTheme={(v) => {
+            setTheme(v);
+            prefs.setTheme(v);
+          }}
+          font={font}
+          onFont={(v) => {
+            setFont(v);
+            prefs.setFont(v);
+          }}
+          saveUrls={saveUrls}
+          browserEnv={browserEnv ?? null}
+          onBrowser={() => {
+            setSettingsOpen(false);
+            onBrowser?.();
+          }}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
     </div>
   );
 }
@@ -289,28 +406,33 @@ function sentences(t: string) {
   return t.split(/(?<=[.?!])\s+/).filter(Boolean);
 }
 
-/** 버튼을 누를 때마다 순환: 1 → 1.2 → 1.4 → 0.8 → 1 */
-const RATES = [1, 1.2, 1.4, 0.8];
-const RATE_KEY = "docent-rate";
-
-function loadRate() {
-  try {
-    const v = Number(localStorage.getItem(RATE_KEY));
-    return RATES.includes(v) ? v : 1;
-  } catch {
-    return 1;
-  }
+/** 한국어 목소리 고르기 — 아이폰은 ‘유나(Yuna) 고품질’을 가장 먼저.
+ *  iOS 이름·주소 예: "Yuna (Enhanced)"·"유나(고품질)" / com.apple.voice.enhanced.ko-KR.Yuna (premium > enhanced > compact).
+ *  고품질은 사용자가 설정 > 손쉬운 사용 > 읽기 및 말하기 > 음성 > 한국어에서 내려받아야 목록에 나옴 */
+function voiceScore(v: SpeechSynthesisVoice) {
+  const id = `${v.name} ${v.voiceURI}`.toLowerCase();
+  const yuna = /yuna|유나/.test(id);
+  const premium = /premium|프리미엄/.test(id);
+  const enhanced = /enhanced|고품질/.test(id);
+  if (yuna && premium) return 100;
+  if (yuna && enhanced) return 90;
+  if (premium || enhanced) return 70;
+  if (yuna) return 60;
+  if (/sora|siri|natural|google/.test(id)) return 50;
+  return v.localService ? 10 : 0;
 }
 
 function pickKoreanVoice(voices: SpeechSynthesisVoice[]) {
-  const ko = voices.filter((v) => v.lang.toLowerCase().startsWith("ko"));
-  return ko.find((v) => /yuna|sora|siri|premium|enhanced|natural|google/i.test(v.name)) ?? ko[0];
+  const ko = voices.filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith("ko"));
+  return ko.reduce<SpeechSynthesisVoice | undefined>((best, v) => (!best || voiceScore(v) > voiceScore(best) ? v : best), undefined);
 }
 
 type Seg = { key: string; text: string };
 
-/** 음성 도슨트 상태 — 아래 고정 막대의 버튼과 본문 형광펜이 함께 씀. 작품을 넘기면 멈춤 */
-function useDocent(w: Work) {
+/** 음성 도슨트 상태 — 아래 재생 막대와 본문 형광펜이 함께 씀. 작품을 넘기면 멈춤. 끝까지 읽으면 onEnd */
+function useDocent(w: Work, onEnd?: () => void) {
+  const onEndRef = useRef(onEnd);
+  onEndRef.current = onEnd;
   const [canSpeak, setCanSpeak] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const [rate, setRate] = useState(1);
@@ -321,7 +443,7 @@ function useDocent(w: Work) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     const synth = window.speechSynthesis;
     setCanSpeak(true);
-    setRate(loadRate()); // 작품을 넘겨도 마지막으로 고른 배속 유지
+    setRate(prefs.rate()); // 작품을 넘겨도 마지막으로 고른 배속 유지
     const load = () => (voiceRef.current = pickKoreanVoice(synth.getVoices()));
     load();
     synth.addEventListener?.("voiceschanged", load);
@@ -371,7 +493,11 @@ function useDocent(w: Work) {
 
     const speakAt = (i: number) => {
       if (run !== runRef.current) return;
-      if (i >= segs.length) return setActive(null);
+      if (i >= segs.length) {
+        setActive(null);
+        onEndRef.current?.();
+        return;
+      }
       const u = new SpeechSynthesisUtterance(segs[i].text);
       u.lang = "ko-KR";
       u.rate = r;
@@ -390,16 +516,14 @@ function useDocent(w: Work) {
 
   const speaking = active !== null;
   const toggle = () => (speaking ? stop() : play());
-  const cycleRate = () => {
-    const next = RATES[(RATES.indexOf(rate) + 1) % RATES.length];
+  const changeRate = (next: number) => {
+    if (!RATES.includes(next)) return;
     setRate(next);
-    try {
-      localStorage.setItem(RATE_KEY, String(next));
-    } catch {}
+    prefs.setRate(next);
     if (speaking) play(next);
   };
 
-  return { canSpeak, active, rate, speaking, toggle, cycleRate };
+  return { canSpeak, active, rate, speaking, play: () => play(), toggle, changeRate };
 }
 
 function DocentBlock({ w, active }: { w: Work; active: string | null }) {
@@ -431,15 +555,42 @@ function DocentBlock({ w, active }: { w: Work; active: string | null }) {
 
 function PlayIcon() {
   return (
-    <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden>
-      <path d="M6 4.2v11.6a.8.8 0 0 0 1.2.7l9.3-5.8a.8.8 0 0 0 0-1.4L7.2 3.5A.8.8 0 0 0 6 4.2Z" fill="currentColor" />
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden>
+      <path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6Z" fill="currentColor" />
     </svg>
   );
 }
-function StopIcon() {
+function PauseIcon() {
   return (
-    <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden>
-      <rect x="5" y="5" width="10" height="10" rx="1.5" fill="currentColor" />
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden>
+      <rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" />
+      <rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" />
+    </svg>
+  );
+}
+function SkipIcon({ dir }: { dir: "prev" | "next" }) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden style={dir === "prev" ? { transform: "scaleX(-1)" } : undefined}>
+      <path d="M6 6.5v11a.8.8 0 0 0 1.2.7l8.3-5.5a.8.8 0 0 0 0-1.4L7.2 5.8A.8.8 0 0 0 6 6.5Z" fill="currentColor" />
+      <rect x="16.5" y="6" width="2.2" height="12" rx="1" fill="currentColor" />
+    </svg>
+  );
+}
+function GearIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      aria-hidden
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
     </svg>
   );
 }

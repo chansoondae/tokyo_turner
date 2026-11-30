@@ -412,6 +412,9 @@ export default function Catalogue({ images }: { images: Record<string, string> }
           onClose={() => setOpenNo(null)}
           onPrev={openIndex > 0 ? () => setOpenNo(visible[openIndex - 1].no) : undefined}
           onNext={openIndex >= 0 && openIndex < visible.length - 1 ? () => setOpenNo(visible[openIndex + 1].no) : undefined}
+          prevNo={openIndex > 0 ? visible[openIndex - 1].no : undefined}
+          nextNo={openIndex >= 0 && openIndex < visible.length - 1 ? visible[openIndex + 1].no : undefined}
+          saveUrls={saveUrls}
           browserEnv={browser.env}
           onBrowser={browser.open}
         />

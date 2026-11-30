@@ -10,7 +10,20 @@ const ASSETS_PREFIX = "tt-assets-";
 
 /** 작품 이미지를 한 번에 받아 서비스 워커 캐시에 넣어 둠 → 신호가 약한 전시실에서도 끊김 없이.
  *  버튼 하나가 상태에 따라 바뀜: 저장하기 → 저장 중(왼쪽부터 차오름) → 저장됨(보관 기한) */
-export default function OfflineSave({ urls, size, env, onBrowser }: { urls: string[]; size: string; env: BrowserEnv | null; onBrowser: () => void }) {
+export default function OfflineSave({
+  urls,
+  size,
+  env,
+  onBrowser,
+  inSheet,
+}: {
+  urls: string[];
+  size: string;
+  env: BrowserEnv | null;
+  onBrowser: () => void;
+  /** 설정 시트 안: 바깥 여백 없이 */
+  inSheet?: boolean;
+}) {
   const [supported, setSupported] = useState(true);
   const [ready, setReady] = useState(false);
   const [saved, setSaved] = useState<number | null>(null);
@@ -110,7 +123,7 @@ export default function OfflineSave({ urls, size, env, onBrowser }: { urls: stri
   );
 
   return (
-    <section className="offline" aria-label="작품 이미지 미리 저장">
+    <section className={`offline ${inSheet ? "in-sheet" : ""}`} aria-label="작품 이미지 미리 저장">
       <div className="off-label">
         <b>작품 이미지 미리 저장</b>
         <span>전시실은 신호가 약할 수 있어요. 미리 저장해 두면 끊김 없이 볼 수 있어요. 2일 동안 보관돼요.</span>

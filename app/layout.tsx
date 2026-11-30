@@ -39,8 +39,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 export const metadata: Metadata = {
   ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
   title: "테이트 미술관 터너전 · 숭고의 회화 · 작품 목록",
-  description:
-    "국립서양미술관 「테이트 미술관 터너전 — 숭고의 회화, 현대미술과의 대화」(2026.10.24–2027.2.21) 출품작 한국어 작품 목록과 도슨트 해설",
+  description: "국립서양미술관 「테이트 미술관 터너전 — 숭고의 회화, 현대미술과의 대화」(2026.10.24–2027.2.21) 출품작 한국어 작품 목록과 도슨트 해설",
   openGraph: {
     title: "터너전 — 숭고의 회화, 현대미술과의 대화 · 한국어 작품 목록",
     description: "테이트 미술관 소장 터너와 현대미술 — 국립서양미술관(도쿄 우에노)",
@@ -51,13 +50,23 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#e9dcb8",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#e9dcb8" },
+    { media: "(prefers-color-scheme: dark)", color: "#14120e" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko" className={`${sans.variable} ${serif.variable} ${display.variable} ${grotesk.variable}`}>
+    <html lang="ko" suppressHydrationWarning className={`${sans.variable} ${serif.variable} ${display.variable} ${grotesk.variable}`}>
       <body>
+        {/* 화면 모드(tt-theme)·글자 크기(tt-font) 설정(app/PlayerSettings.tsx)을 첫 화면 전에 적용.
+            ‘기기 설정’이면 기기의 밝게/어둡게가 바뀔 때도 따라감 */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var d=document.documentElement,q=matchMedia('(prefers-color-scheme: dark)');function t(){var v=null;try{v=localStorage.getItem('tt-theme')}catch(e){}var k=(v==='dark'||(v!=='light'&&q.matches))?'dark':'light';d.dataset.theme=k;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute('content',k==='dark'?'#14120e':'#e9dcb8')})}t();q.addEventListener&&q.addEventListener('change',t);document.addEventListener('DOMContentLoaded',t);try{var f=localStorage.getItem('tt-font');if(f==='l'||f==='xl')d.dataset.font=f}catch(e){}})();`,
+          }}
+        />
         {children}
         {/* 오프라인 저장용 서비스 워커 (public/sw.js). 개발 중(localhost)에는 ?sw=1 일 때만 */}
         <script
