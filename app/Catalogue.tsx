@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { chapters, exhibition, sublime, works as baseWorks, type Chapter, type Viewpoint, type Work } from "./data";
+import { chapters, exhibition, sublime, workRange, works as baseWorks, type Chapter, type Viewpoint, type Work } from "./data";
 import FloorMapSheet from "./FloorMap";
 import { COMPARE } from "./notes";
 import OfflineSave from "./OfflineSave";
@@ -266,7 +266,7 @@ export default function Catalogue({ images }: { images: Record<string, string> }
             const filtered = query.trim() !== "" || filter !== "all";
             return (
               <section key={c.id} id={`ch-${c.id}`} className={`chapter t-${c.id}`}>
-                <ChapterBand c={c} first={list[0]} last={list[list.length - 1]} />
+                <ChapterBand c={c} list={list} />
                 {!filtered && <p className="chapter-intro">{c.intro}</p>}
                 {!filtered && c.viewpoint && <ViewpointBox v={c.viewpoint} lead="Viewpoint" />}
                 <ol className="rows">
@@ -424,7 +424,7 @@ export default function Catalogue({ images }: { images: Record<string, string> }
   );
 }
 
-function ChapterBand({ c, first, last }: { c: Chapter; first: Work; last: Work }) {
+function ChapterBand({ c, list }: { c: Chapter; list: Work[] }) {
   const numbered = /^\d$/.test(c.label);
   return (
     <div className="chapter-band">
@@ -433,7 +433,7 @@ function ChapterBand({ c, first, last }: { c: Chapter; first: Work; last: Work }
       </div>
       <div className="chapter-text">
         <span className="chapter-meta">
-          {c.labelKo} · No. {first.no}–{last.no}
+          {c.labelKo} · {workRange(list)}
           {c.photo && <span className={`photo p-${c.photo}`}>{PHOTO_LABEL[c.photo]}</span>}
         </span>
         <h2>{c.ko}</h2>

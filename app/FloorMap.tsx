@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { chapters, works } from "./data";
+import { chapters, workRange, works } from "./data";
 
 const PLAN = { img: "/img/floor.jpg", w: 1300, h: 1400 };
 
@@ -49,10 +49,7 @@ type Props = {
   onClose: () => void;
 };
 
-const range = (id: string) => {
-  const list = works.filter((w) => w.chapter === id);
-  return `No. ${list[0].no}–${list[list.length - 1].no}`;
-};
+const range = (id: string) => workRange(works.filter((w) => w.chapter === id));
 
 /** 아래에서 올라오는 전시장 안내도 시트 */
 export default function FloorMapSheet({ current, onJump, onClose }: Props) {

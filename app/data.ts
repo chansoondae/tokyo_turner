@@ -444,3 +444,14 @@ export const works: Work[] = chapters.flatMap((c) =>
 
 export const chapterOf = (no: string) => chapters.find((c) => c.id === works.find((w) => w.no === no)?.chapter) ?? chapters[0];
 export const chapterById = (id: string) => chapters.find((c) => c.id === id) ?? chapters[0];
+
+/** 장의 번호 범위: 출품작과 참고 자료를 따로 적음. 예) "No. 91–100 · 참고 자료 R-3–7", "No. 44–57 · 참고 자료 R-1" */
+export function workRange(list: Work[]) {
+  const span = (a: string, b: string) => (a === b ? a : `${a}–${b}`);
+  const nums = list.filter((w) => !w.ref);
+  const refs = list.filter((w) => w.ref).map((w) => w.no.slice(2));
+  const parts: string[] = [];
+  if (nums.length) parts.push(`No. ${span(nums[0].no, nums[nums.length - 1].no)}`);
+  if (refs.length) parts.push(`참고 자료 R-${span(refs[0], refs[refs.length - 1])}`);
+  return parts.join(" · ");
+}
