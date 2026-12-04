@@ -33,6 +33,9 @@ const grotesk = Inter({
   display: "swap",
 });
 
+// 사이트를 옮긴 새 주소. 접속하면 바로 이곳으로 이동합니다.
+const REDIRECT_URL = "https://artdocent.co.kr/turner-2026";
+
 // 공유 미리보기(og:image)는 절대 주소가 필요합니다. 배포 도메인을 NEXT_PUBLIC_SITE_URL 환경변수로 지정하세요.
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 
@@ -59,6 +62,12 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko" suppressHydrationWarning className={`${sans.variable} ${serif.variable} ${display.variable} ${grotesk.variable}`}>
+      <head>
+        {/* 사이트 이전: 모든 접속을 새 주소로 보냄 (정적 내보내기라 서버 리디렉션 대신 페이지에서 처리) */}
+        <script dangerouslySetInnerHTML={{ __html: `location.replace(${JSON.stringify(REDIRECT_URL)});` }} />
+        <meta httpEquiv="refresh" content={`0; url=${REDIRECT_URL}`} />
+        <link rel="canonical" href={REDIRECT_URL} />
+      </head>
       <body>
         {/* 화면 모드(tt-theme)·글자 크기(tt-font) 설정(app/PlayerSettings.tsx)을 첫 화면 전에 적용.
             ‘기기 설정’이면 기기의 밝게/어둡게가 바뀔 때도 따라감 */}
